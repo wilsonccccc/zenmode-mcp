@@ -1,39 +1,47 @@
 # ZenMode MCP server
 
-[ZenMode](https://www.zen-mode.io) is LinkedIn outreach software. Its remote MCP server lets an AI assistant
-work with your ZenMode account in plain language: read campaigns, contacts and conversations, add or remove
-people in a campaign, pause or exclude a contact, and change who a campaign finds.
+[ZenMode](https://www.zen-mode.io) is LinkedIn outreach software that runs in the cloud, so campaigns keep going
+with your computer off. Its remote MCP server lets an AI assistant work with your ZenMode account in plain
+language: start a free trial, find people showing buying intent, build a campaign, read replies, and pause it all.
 
 It works with Claude, ChatGPT and other MCP clients.
 
 - **Server address:** `https://www.zen-mode.io/api/mcp`
 - **Transport:** Streamable HTTP
 - **Sign-in:** approve the connection in your client (OAuth), or use a ZenMode API key as a Bearer token
-- **Plan:** Practitioner and above. The MCP server and the REST API are not on Novice.
-- **Contact:** hello@zen-mode.io
+- **Plan:** Practitioner and above. There is a 7-day free trial on Practitioner, Master and Dojo only.- **Contact:** hello@zen-mode.io
 - **Official MCP Registry:** `io.zen-mode/zenmode`
 
 This repository holds documentation only. The server runs at the address above and its source is not published here.
 
+## Start a free trial from an assistant
+
+1. Add the server to your assistant (see Set up below).
+2. Approve the connection on the ZenMode page that opens, and create your account there. You do this step yourself.
+3. Ask the assistant to start a trial. `start_trial` returns a Stripe checkout link for Practitioner, Master or Dojo.
+4. Open the link and complete checkout yourself. Nothing is charged during the trial.
+5. The assistant calls `get_setup_status` and tells you what to do next.
+
 ## What it can do
 
-Twenty-two tools. Everything is scoped to the ZenMode account you sign in with.
+The main tools are below. Your client lists every tool your account has. Everything is scoped to the ZenMode account
+you sign in with.
 
 **Read**
 
 | tool | what it returns |
 |---|---|
-| `get_account_summary` | plan, whether the ZenMode desktop app has checked in recently, campaigns by status, and the last 30 days of results |
+| `get_account_summary` | plan, campaigns by status, and the last 30 days of results |
 | `list_campaigns` | your campaigns with status, daily limit and results for a date window |
 | `get_campaign` | one campaign: type, status, daily limit, business hours, targeting, contacts per stage, results |
 | `search_contacts` | contacts across your campaigns by name, company, job title or LinkedIn URL |
 | `get_contact` | one contact: profile details, campaign, status, outreach state, do-not-contact status |
+| `list_conversations` | your conversations, to find the ones that need a reply |
 | `get_conversation` | the LinkedIn conversation history with one contact, oldest first |
 | `get_campaign_targeting` | who a campaign is set to find |
 | `get_safety_status` | what ZenMode's own limits say about the account right now |
 | `get_setup_status` | where the account is in setup, and the next step |
-| `get_desktop_app` | the desktop app download and install command |
-| `start_trial` | a checkout link for the free 14-day trial (accounts with no plan only) |
+| `start_trial` | a checkout link for the 7-day free trial on Practitioner, Master or Dojo (accounts with no plan only) |
 
 **Change** (each is marked as a change, so a client can ask you to confirm it)
 
@@ -44,24 +52,32 @@ Twenty-two tools. Everything is scoped to the ZenMode account you sign in with.
 | `set_contact_outreach_state` | pause a contact, put them on your do-not-contact list, or mark them not interested |
 | `update_campaign_targeting` | change job titles, locations, industries and companies a campaign finds |
 
-**Campaigns** (paid plans)
+**Signals** (people showing buying intent on LinkedIn)
 
 | tool | what it does |
 |---|---|
+| `search_signal_leads` | the people Signals has found, and what each one did |
+| `find_signal_leads` | look for new people; shows the credit cost first and spends nothing until you say yes |
+| `add_signal_leads_to_campaign` | put the people you choose into a campaign |
+
+**Campaigns and messages**
+
+| tool | what it does |
+|---|---|
+| `draft_from_website` | draft a campaign from your own website |
 | `validate_message` | check a connection note or follow-up against ZenMode's message rules before it is saved; changes nothing |
 | `create_campaign` | create a connect campaign with a name, targeting and daily limit; always created paused |
 | `set_campaign_messages` | write a campaign's connection note and up to three follow-ups; the server checks each one again |
 | `launch_campaign` | start a paused campaign in two calls: a preflight that changes nothing and returns a summary and a confirm token, then the same tool with that token after you say yes |
 | `resume_campaign` | the same preflight for a paused campaign; it starts nothing |
 | `pause_campaign` | pause a running campaign |
-| `set_up_desktop_app` | what state the desktop app is in for your account and how to open, update or install it; changes nothing |
+| `send_message` | write to one of your own contacts in two calls: a preview of the person and the exact text, then the send after you say yes |
 
-## What it cannot do
+## Nothing is sent without your yes
 
-There is no tool that sends a LinkedIn message or a connection request. A campaign starts only through
-launch_campaign's two calls, after you confirm. Adding people to a campaign puts them
-in that campaign's worklist. ZenMode's desktop app then works through the list later, inside the account's
-daily and weekly limits and business hours, and only while the desktop app is running.
+A campaign starts only through `launch_campaign`'s two calls, and a message goes out only through `send_message`'s two
+calls. The first call shows you what will happen and changes nothing. The second needs your yes. ZenMode then works
+through the campaign in the cloud, inside the account's daily and weekly limits and business hours.
 
 If the account is restricted, paused for the week, cooling down or switched off, a change that would widen who
 can be contacted is refused with the reason and when it lifts.
